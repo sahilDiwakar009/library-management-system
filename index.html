@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LibraCore – Library Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface2: #f0ede7;
+    --border: #e2ddd5;
+    --accent: #3a6b4a;
+    --accent-light: #4d8a61;
+    --accent-dim: rgba(58,107,74,0.1);
+    --accent-dimmer: rgba(58,107,74,0.06);
+    --red: #c0392b;
+    --red-dim: rgba(192,57,43,0.1);
+    --green: #2e7d52;
+    --green-dim: rgba(46,125,82,0.1);
+    --amber: #b5651d;
+    --amber-dim: rgba(181,101,29,0.1);
+    --blue: #2c5f8a;
+    --blue-dim: rgba(44,95,138,0.1);
+    --text: #1e1a14;
+    --text-secondary: #4a4540;
+    --muted: #8a8278;
+    --error: #c0392b;
+    --success: #2e7d52;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 16px 48px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 15% 15%, rgba(58,107,74,0.04) 0%, transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(181,101,29,0.03) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 248px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform 0.3s ease;
+    box-shadow: var(--shadow-sm);
+  }
+  .logo {
+    padding: 28px 24px 22px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #f9f7f3 0%, #ffffff 100%);
+  }
+  .logo h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span {
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 400;
+    display: block;
+    margin-top: 3px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .nav { flex: 1; padding: 14px 0; overflow-y: auto; }
+  .nav-section { margin-bottom: 4px; }
+  .nav-label {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 22px 5px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 22px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 400;
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+    position: relative;
+  }
+  .nav-item:hover {
+    color: var(--accent);
+    background: var(--accent-dimmer);
+  }
+  .nav-item.active {
+    color: var(--accent);
+    background: var(--accent-dim);
+    border-left-color: var(--accent);
+    font-weight: 500;
+  }
+  .nav-item .icon { font-size: 0.95rem; width: 18px; text-align: center; opacity: 0.85; }
+
+  .user-panel {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: #fafaf8;
+  }
+  .user-role { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #255235);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 700; color: #fff;
+    box-shadow: 0 2px 6px rgba(58,107,74,0.3);
+    flex-shrink: 0;
+  }
+  .role-text { font-size: 0.8rem; }
+  .role-name { color: var(--text); font-weight: 600; }
+  .role-badge { color: var(--accent); font-size: 0.67rem; font-weight: 500; }
+  .role-switcher {
+    margin-top: 10px;
+    display: flex; gap: 6px;
+  }
+  .role-btn {
+    flex: 1; padding: 5px 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border-radius: 5px;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .role-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .role-btn:hover:not(.active) {
+    border-color: var(--text-secondary);
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  /* MAIN */
+  .main { margin-left: 248px; flex: 1; min-height: 100vh; }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 62px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar-title {
+    font-family: 'Fraunces', serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+  .breadcrumb { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .breadcrumb a { color: var(--accent); text-decoration: none; cursor: pointer; font-weight: 500; }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .chart-link {
+    font-size: 0.78rem;
+    color: var(--accent);
+    border: 1px solid rgba(58,107,74,0.25);
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    display: flex; align-items: center; gap: 5px;
+    background: var(--accent-dimmer);
+    font-weight: 500;
+  }
+  .chart-link:hover { background: var(--accent-dim); border-color: var(--accent); }
+
+  .content { padding: 28px 32px; }
+
+  /* PANELS */
+  .page { display: none; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 26px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card-title {
+    font-family: 'Fraunces', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+    letter-spacing: -0.2px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* FORMS */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+  }
+  label .required { color: var(--red); margin-left: 2px; }
+  input[type="text"], input[type="date"], input[type="password"], input[type="number"], select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 13px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(58,107,74,0.12);
+    background: var(--surface);
+  }
+  input[readonly], input[disabled], select[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #f2f0ec;
+  }
+  input[type="password"] { letter-spacing: 0.1em; }
+  textarea { resize: vertical; min-height: 70px; }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%238a8278'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+    padding-right: 32px;
+  }
+
+  .radio-group, .checkbox-group { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+  .radio-label, .check-label {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.875rem; color: var(--text); cursor: pointer;
+  }
+  input[type="radio"], input[type="checkbox"] {
+    width: 15px; height: 15px; accent-color: var(--accent);
+    cursor: pointer; flex-shrink: 0;
+  }
+
+  /* BUTTONS */
+  .btn {
+    padding: 9px 22px;
+    border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(58,107,74,0.25);
+  }
+  .btn-primary:hover {
+    background: var(--accent-light);
+    box-shadow: 0 4px 12px rgba(58,107,74,0.35);
+    transform: translateY(-1px);
+  }
+  .btn-outline {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+  }
+  .btn-outline:hover {
+    background: var(--accent-dim);
+  }
+  .btn-danger {
+    background: var(--red-dim);
+    color: var(--red);
+    border: 1px solid rgba(192,57,43,0.25);
+  }
+  .btn-danger:hover { background: rgba(192,57,43,0.18); }
+  .btn-success {
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(46,125,82,0.25);
+  }
+  .btn-success:hover { background: rgba(46,125,82,0.2); }
+  .btn-row { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+
+  /* ALERTS */
+  .alert {
+    padding: 11px 15px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    margin-top: 12px;
+    display: none;
+    font-weight: 500;
+  }
+  .alert.show { display: flex; align-items: flex-start; gap: 8px; }
+  .alert-error {
+    background: rgba(192,57,43,0.08);
+    border: 1px solid rgba(192,57,43,0.22);
+    color: var(--red);
+  }
+  .alert-success {
+    background: rgba(46,125,82,0.08);
+    border: 1px solid rgba(46,125,82,0.22);
+    color: var(--green);
+  }
+  .alert-info {
+    background: rgba(44,95,138,0.08);
+    border: 1px solid rgba(44,95,138,0.22);
+    color: var(--blue);
+  }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th {
+    background: var(--surface2);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #faf9f6; }
+  .radio-col { text-align: center; }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 9px; border-radius: 20px;
+    font-size: 0.67rem; font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .badge-gold { background: var(--amber-dim); color: var(--amber); }
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-red { background: var(--red-dim); color: var(--red); }
+
+  /* DASHBOARD */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .stat-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 12px 12px 0 0;
+  }
+  .stat-card.gold::before { background: linear-gradient(90deg, var(--amber), rgba(181,101,29,0.2)); }
+  .stat-card.blue::before { background: linear-gradient(90deg, var(--blue), rgba(44,95,138,0.2)); }
+  .stat-card.green::before { background: linear-gradient(90deg, var(--green), rgba(46,125,82,0.2)); }
+  .stat-card.red::before { background: linear-gradient(90deg, var(--red), rgba(192,57,43,0.2)); }
+  .stat-value {
+    font-family: 'Fraunces', serif;
+    font-size: 2.1rem;
+    font-weight: 700;
+    margin: 6px 0 2px;
+    letter-spacing: -1px;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-weight: 600;
+  }
+  .stat-icon { font-size: 1.4rem; margin-bottom: 2px; opacity: 0.9; }
+
+  /* LOGIN */
+  .login-wrap {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 20% 50%, rgba(58,107,74,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(181,101,29,0.04) 0%, transparent 40%);
+  }
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 44px 40px;
+    width: 400px;
+    box-shadow: var(--shadow-lg);
+  }
+  .login-logo {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .login-logo h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .login-logo p { color: var(--muted); font-size: 0.82rem; margin-top: 5px; }
+
+  /* CHART PAGE */
+  .chart-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+  }
+  .flow-chart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .flow-row { display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .flow-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    position: relative;
+  }
+  .flow-box.start { background: var(--accent-dim); border-color: rgba(58,107,74,0.35); color: var(--accent); }
+  .flow-box.main { background: var(--blue-dim); border-color: rgba(44,95,138,0.35); color: var(--blue); }
+  .flow-box.admin { background: var(--green-dim); border-color: rgba(46,125,82,0.35); color: var(--green); }
+  .flow-box.user { background: var(--red-dim); border-color: rgba(192,57,43,0.25); color: var(--red); }
+  .arrow { color: var(--muted); font-size: 1rem; }
+  .arrow-down { height: 20px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .module-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+
+  /* SECTION HINT */
+  .hint { font-size: 0.76rem; color: var(--muted); margin-top: 5px; font-style: italic; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; border-bottom: 1.5px solid var(--border); margin-bottom: 22px; }
+  .tab {
+    padding: 9px 18px;
+    font-size: 0.83rem;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    margin-bottom: -1.5px;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .tab:hover { color: var(--text-secondary); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ACCESS DENIED */
+  .access-denied {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 20px; text-align: center;
+  }
+  .access-denied .icon { font-size: 3rem; margin-bottom: 14px; }
+  .access-denied h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.3rem;
+    color: var(--red);
+    margin-bottom: 8px;
+  }
+  .access-denied p { color: var(--muted); font-size: 0.875rem; line-height: 1.6; }
+
+  /* FINE BOX */
+  .fine-box {
+    background: var(--red-dim);
+    border: 1px solid rgba(192,57,43,0.2);
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-size: 0.85rem;
+    color: var(--red);
+    margin-bottom: 18px;
+  }
+  .fine-box.no-fine {
+    background: var(--green-dim);
+    border-color: rgba(46,125,82,0.2);
+    color: var(--green);
+  }
+  .fine-amount {
+    font-family: 'Fraunces', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  /* MEMBERSHIP OPTIONS */
+  .mem-options { display: flex; gap: 14px; margin-top: 8px; }
+  .mem-option {
+    flex: 1; padding: 14px 12px; border-radius: 10px;
+    border: 1.5px solid var(--border);
+    cursor: pointer; transition: all 0.15s; text-align: center;
+    font-size: 0.82rem; color: var(--muted);
+    background: var(--surface2);
+  }
+  .mem-option:hover { border-color: var(--accent); color: var(--text); background: var(--accent-dimmer); }
+  .mem-option.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+    box-shadow: 0 2px 8px rgba(58,107,74,0.12);
+  }
+  .mem-option .mem-dur {
+    font-family: 'Fraunces', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: inherit;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* SEARCH RESULT */
+  .search-result-row td { vertical-align: middle; }
+  .book-info strong { display: block; font-size: 0.875rem; color: var(--text); font-weight: 600; }
+  .book-info span { font-size: 0.75rem; color: var(--muted); }
+
+  /* ASSUMPTION BANNER */
+  .assumption-banner {
+    background: rgba(181,101,29,0.07);
+    border: 1px solid rgba(181,101,29,0.22);
+    border-radius: 9px;
+    padding: 11px 16px;
+    font-size: 0.78rem;
+    color: var(--amber);
+    margin-bottom: 24px;
+    display: flex; align-items: flex-start; gap: 10px;
+    line-height: 1.5;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-248px); }
+    .main { margin-left: 0; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="login-wrap">
+  <div class="login-box">
+    <div class="login-logo">
+      <h2>Acxiom</h2>
+      <p>Library Management System</p>
+    </div>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>Username <span class="required">*</span></label>
+      <input type="text" id="loginUser" placeholder="Enter username">
+    </div>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>Password <span class="required">*</span></label>
+      <input type="password" id="loginPass" placeholder="••••••••">
+      <div class="hint">Passwords are hidden on login pages</div>
+    </div>
+    <div class="form-group" style="margin-bottom:20px;">
+      <label>Login as</label>
+      <div class="radio-group">
+        <label class="radio-label"><input type="radio" name="loginRole" value="admin" checked> Admin</label>
+        <label class="radio-label"><input type="radio" name="loginRole" value="user"> User</label>
+      </div>
+    </div>
+    <div class="alert alert-error" id="loginError">⚠ Please enter valid credentials.</div>
+    <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="doLogin()">Sign In</button>
+    <div style="text-align:center;margin-top:14px;font-size:0.75rem;color:var(--muted);">
+      Demo: admin/admin or user/user
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appShell" class="app" style="display:none;">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <h1>LibraCore</h1>
+      <span>Library Management System</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">
+        <div class="nav-label">Overview</div>
+        <div class="nav-item active" onclick="navigate('dashboard', this)">
+          <span class="icon">📊</span> Dashboard
+        </div>
+        <div class="nav-item" onclick="navigate('chart', this)">
+          <span class="icon">🗺</span> Flow Chart
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Transactions</div>
+        <div class="nav-item" onclick="navigate('search', this)">
+          <span class="icon">🔍</span> Search Books
+        </div>
+        <div class="nav-item" onclick="navigate('issue', this)">
+          <span class="icon">📤</span> Issue Book
+        </div>
+        <div class="nav-item" onclick="navigate('return', this)">
+          <span class="icon">📥</span> Return Book
+        </div>
+        <div class="nav-item" onclick="navigate('fine', this)">
+          <span class="icon">💳</span> Pay Fine
+        </div>
+      </div>
+      <div class="nav-section" id="maintenanceNav">
+        <div class="nav-label">Maintenance</div>
+        <div class="nav-item" onclick="navigate('addBook', this)">
+          <span class="icon">➕</span> Add Book
+        </div>
+        <div class="nav-item" onclick="navigate('updateBook', this)">
+          <span class="icon">✏️</span> Update Book
+        </div>
+        <div class="nav-item" onclick="navigate('addMember', this)">
+          <span class="icon">👤</span> Add Membership
+        </div>
+        <div class="nav-item" onclick="navigate('updateMember', this)">
+          <span class="icon">🔄</span> Update Membership
+        </div>
+        <div class="nav-item" onclick="navigate('userMgmt', this)">
+          <span class="icon">🛡</span> User Management
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Reports</div>
+        <div class="nav-item" onclick="navigate('reports', this)">
+          <span class="icon">📋</span> Reports
+        </div>
+      </div>
+    </nav>
+    <div class="user-panel">
+      <div class="user-role">
+        <div class="avatar" id="avatarEl">A</div>
+        <div class="role-text">
+          <div class="role-name" id="roleNameEl">Admin</div>
+          <div class="role-badge" id="roleBadgeEl">Full Access</div>
+        </div>
+      </div>
+      <div class="role-switcher">
+        <button class="role-btn active" id="adminBtn" onclick="switchRole('admin')">Admin</button>
+        <button class="role-btn" id="userBtn" onclick="switchRole('user')">User</button>
+        <button class="role-btn" onclick="doLogout()" style="flex:0.7;color:var(--red);">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="pageTitle">Dashboard</div>
+        <div class="breadcrumb"><a onclick="navigate('dashboard')">Home</a> › <span id="breadcrumb">Dashboard</span></div>
+      </div>
+      <div class="topbar-actions">
+        <a class="chart-link" onclick="navigate('chart')">🗺 View Flow Chart</a>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="assumption-banner">
+          <span>ℹ️</span>
+          <span><strong>Assumption:</strong> Maintenance module is mandatory (prerequisite for reports & transactions). Admin has full access; User has access to reports and transactions only.</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card gold">
+            <div class="stat-icon">📚</div>
+            <div class="stat-value" style="color:var(--gold)">1,284</div>
+            <div class="stat-label">Total Books</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-icon">👥</div>
+            <div class="stat-value" style="color:var(--blue)">342</div>
+            <div class="stat-label">Active Members</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon">📤</div>
+            <div class="stat-value" style="color:var(--green)">58</div>
+            <div class="stat-label">Issued Today</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-value" style="color:var(--red)">12</div>
+            <div class="stat-label">Pending Fines</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">System Overview</div>
+          <p style="color:var(--muted);font-size:0.875rem;line-height:1.6;">
+            LibraCore covers the complete Library Management workflow — from member onboarding to book issuance, returns, fine payments, and reporting. The <strong style="color:var(--gold)">Maintenance module</strong> is the foundational layer and must be set up before transactions or reports can be used.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px;">
+            <div style="background:var(--surface2);border-radius:8px;padding:14px;border:1px solid var(--border);">
+              <div style="color:var(--green);font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Maintenance</div>
+              <div style="font-size:0.8rem;color:var(--muted);">Add/Update Books, Add/Update Membership, User Management</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:8px;padding:14px;border:1px solid var(--border);">
+              <div style="color:var(--blue);font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Transactions</div>
+              <div style="font-size:0.8rem;color:var(--muted);">Issue Book, Return Book, Pay Fine, Search</div>
+            </div>
+            <div style="background:var(--surface2);border-radius:8px;padding:14px;border:1px solid var(--border);">
+              <div style="color:var(--gold);font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Reports</div>
+              <div style="font-size:0.8rem;color:var(--muted);">Book availability, Issue/Return records, Fine reports</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHART PAGE -->
+      <div class="page" id="page-chart">
+        <div class="card">
+          <div class="card-title">Application Flow Chart</div>
+          <p style="color:var(--muted);font-size:0.78rem;margin-bottom:24px;">Note: This chart link is available on all pages for navigation reference. It is not required in the working application.</p>
+          <div class="flow-chart">
+            <div class="flow-box start" style="padding:12px 32px;font-size:0.9rem;">🏠 Login</div>
+            <div class="arrow-down">↓</div>
+            <div class="flow-row">
+              <div>
+                <div class="flow-box admin" style="margin-bottom:8px;">👑 Admin</div>
+                <div style="font-size:0.7rem;color:var(--muted);text-align:center;">Full Access</div>
+              </div>
+              <div class="arrow">⟷</div>
+              <div>
+                <div class="flow-box user" style="margin-bottom:8px;">👤 User</div>
+                <div style="font-size:0.7rem;color:var(--muted);text-align:center;">Limited Access</div>
+              </div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="flow-row" style="gap:10px;flex-wrap:wrap;max-width:700px;">
+              <div class="flow-box main">📋 Maintenance</div>
+              <div class="arrow">→</div>
+              <div class="flow-box main">💱 Transactions</div>
+              <div class="arrow">→</div>
+              <div class="flow-box main">📊 Reports</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="module-grid" style="width:100%;max-width:700px;">
+              <div class="flow-box" style="font-size:0.75rem;">📖 Add Book</div>
+              <div class="flow-box" style="font-size:0.75rem;">✏️ Update Book</div>
+              <div class="flow-box" style="font-size:0.75rem;">👤 Add Membership</div>
+              <div class="flow-box" style="font-size:0.75rem;">🔄 Update Membership</div>
+              <div class="flow-box" style="font-size:0.75rem;">🛡 User Management</div>
+              <div class="flow-box" style="font-size:0.75rem;">📤 Issue Book</div>
+              <div class="flow-box" style="font-size:0.75rem;">📥 Return Book</div>
+              <div class="flow-box" style="font-size:0.75rem;">💳 Pay Fine</div>
+              <div class="flow-box" style="font-size:0.75rem;">🔍 Search Books</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH BOOKS -->
+      <div class="page" id="page-search">
+        <div class="card">
+          <div class="card-title">Search Books</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Book Title</label>
+              <input type="text" placeholder="Enter title..." oninput="filterBooks(this.value)">
+            </div>
+            <div class="form-group">
+              <label>Category / Genre</label>
+              <select>
+                <option value="">All Categories</option>
+                <option>Fiction</option>
+                <option>Non-Fiction</option>
+                <option>Science</option>
+                <option>History</option>
+                <option>Technology</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="searchBooks()">🔍 Search</button>
+            <button class="btn btn-outline" onclick="searchBooks()">Reset</button>
+          </div>
+        </div>
+        <div class="card" id="searchResultsCard" style="display:none;">
+          <div class="card-title">Search Results</div>
+          <p style="color:var(--muted);font-size:0.78rem;margin-bottom:14px;">Select a book using the radio button in the last column to proceed with an action.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Book Info</th>
+                <th>Author</th>
+                <th>Type</th>
+                <th>Serial No.</th>
+                <th>Status</th>
+                <th class="radio-col">Select</th>
+              </tr>
+            </thead>
+            <tbody id="searchResultsBody">
+            </tbody>
+          </table>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="issueSelected()">📤 Issue Selected</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ISSUE BOOK -->
+      <div class="page" id="page-issue">
+        <div class="card">
+          <div class="card-title">Issue Book</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Name of Book <span class="required">*</span></label>
+              <input type="text" id="issueBook" placeholder="Enter book name">
+            </div>
+            <div class="form-group">
+              <label>Author Name</label>
+              <input type="text" id="issueAuthor" value="Auto-populated" readonly>
+              <div class="hint">Automatically populated and non-editable</div>
+            </div>
+            <div class="form-group">
+              <label>Issue Date <span class="required">*</span></label>
+              <input type="date" id="issueDate" value="">
+              <div class="hint">Cannot be less than today's date</div>
+            </div>
+            <div class="form-group">
+              <label>Return Date</label>
+              <input type="date" id="issueReturn" value="">
+              <div class="hint">Auto-populated 15 days ahead. Editable to an earlier date — not beyond 15 days.</div>
+            </div>
+            <div class="form-group full">
+              <label>Remarks</label>
+              <textarea placeholder="Optional remarks..."></textarea>
+              <div class="hint">Remarks is non-mandatory.</div>
+            </div>
+          </div>
+          <div class="alert alert-error" id="issueError"></div>
+          <div class="alert alert-success" id="issueSuccess"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="submitIssue()">Submit Issue</button>
+            <button class="btn btn-outline" onclick="resetForm('issue')">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RETURN BOOK -->
+      <div class="page" id="page-return">
+        <div class="card">
+          <div class="card-title">Return Book</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Name of Book <span class="required">*</span></label>
+              <input type="text" id="returnBook" placeholder="Enter book name">
+            </div>
+            <div class="form-group">
+              <label>Author Name</label>
+              <input type="text" value="Auto-populated" readonly>
+              <div class="hint">Automatically populated and non-editable</div>
+            </div>
+            <div class="form-group">
+              <label>Serial No. <span class="required">*</span></label>
+              <input type="text" id="returnSerial" placeholder="Enter serial number">
+              <div class="hint">Mandatory field</div>
+            </div>
+            <div class="form-group">
+              <label>Issue Date</label>
+              <input type="date" id="returnIssueDate" value="" readonly>
+              <div class="hint">Auto-populated and non-editable</div>
+            </div>
+            <div class="form-group">
+              <label>Return Date</label>
+              <input type="date" id="returnDate" value="">
+              <div class="hint">Auto-populated to issue date. Editable to earlier or later.</div>
+            </div>
+          </div>
+          <div class="alert alert-error" id="returnError"></div>
+          <div class="alert alert-success" id="returnSuccess"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="submitReturn()">Submit Return</button>
+            <button class="btn btn-danger" onclick="navigate('fine')">💳 Confirm & Pay Fine</button>
+          </div>
+          <p class="hint" style="margin-top:8px;">With the Confirm option, user is taken to the Pay Fine page — irrespective of whether a fine is present.</p>
+        </div>
+      </div>
+
+      <!-- FINE PAY -->
+      <div class="page" id="page-fine">
+        <div class="card">
+          <div class="card-title">Pay Fine</div>
+          <div id="fineDisplay" class="fine-box no-fine">
+            <div style="font-size:0.8rem;margin-bottom:4px;">Calculated Fine</div>
+            <div class="fine-amount">₹0.00</div>
+            <div style="font-size:0.78rem;margin-top:4px;">No fine — transaction can be completed directly.</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Member Name</label>
+              <input type="text" value="Auto-populated" readonly>
+            </div>
+            <div class="form-group">
+              <label>Book Name</label>
+              <input type="text" value="Auto-populated" readonly>
+            </div>
+            <div class="form-group">
+              <label>Issue Date</label>
+              <input type="date" id="fineIssueDate" readonly>
+            </div>
+            <div class="form-group">
+              <label>Return Date</label>
+              <input type="date" id="fineReturnDate" readonly>
+            </div>
+            <div class="form-group">
+              <label>Fine Amount (₹)</label>
+              <input type="text" id="fineAmt" value="0.00" readonly>
+            </div>
+            <div class="form-group">
+              <label>Fine Paid <span class="required">*</span></label>
+              <div class="checkbox-group">
+                <label class="check-label"><input type="checkbox" id="finePaidCb"> Mark as Paid</label>
+              </div>
+              <div class="hint">For a pending fine, this must be checked before completing the return.</div>
+            </div>
+            <div class="form-group full">
+              <label>Remarks</label>
+              <textarea placeholder="Optional remarks..."></textarea>
+            </div>
+          </div>
+          <div class="alert alert-error" id="fineError"></div>
+          <div class="alert alert-success" id="fineSuccess"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="submitFine()">Confirm Payment</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADD BOOK -->
+      <div class="page" id="page-addBook">
+        <div id="addBookAccess">
+          <div class="card">
+            <div class="card-title">Add Book / Movie</div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>Type <span class="required">*</span></label>
+                <div class="radio-group">
+                  <label class="radio-label"><input type="radio" name="addType" value="book" checked> Book</label>
+                  <label class="radio-label"><input type="radio" name="addType" value="movie"> Movie</label>
+                </div>
+                <div class="hint">Default: Book</div>
+              </div>
+              <div class="form-group">
+                <label>Title <span class="required">*</span></label>
+                <input type="text" id="addTitle" placeholder="Book or movie title">
+              </div>
+              <div class="form-group">
+                <label>Author / Director <span class="required">*</span></label>
+                <input type="text" id="addAuthor" placeholder="Author or director name">
+              </div>
+              <div class="form-group">
+                <label>Serial No. <span class="required">*</span></label>
+                <input type="text" placeholder="Unique serial number">
+              </div>
+              <div class="form-group">
+                <label>Category <span class="required">*</span></label>
+                <select>
+                  <option value="">-- Select --</option>
+                  <option>Fiction</option>
+                  <option>Non-Fiction</option>
+                  <option>Science</option>
+                  <option>Technology</option>
+                  <option>History</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>ISBN / Code <span class="required">*</span></label>
+                <input type="text" placeholder="ISBN or product code">
+              </div>
+              <div class="form-group">
+                <label>Year Published <span class="required">*</span></label>
+                <input type="number" placeholder="e.g. 2023" min="1800" max="2100">
+              </div>
+            </div>
+            <div class="alert alert-error" id="addBookError"></div>
+            <div class="alert alert-success" id="addBookSuccess"></div>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="submitAddBook()">Add Entry</button>
+              <button class="btn btn-outline" onclick="resetForm('addBook')">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPDATE BOOK -->
+      <div class="page" id="page-updateBook">
+        <div class="card">
+          <div class="card-title">Update Book / Movie</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Type <span class="required">*</span></label>
+              <div class="radio-group">
+                <label class="radio-label"><input type="radio" name="updType" value="book" checked> Book</label>
+                <label class="radio-label"><input type="radio" name="updType" value="movie"> Movie</label>
+              </div>
+              <div class="hint">Default: Book</div>
+            </div>
+            <div class="form-group">
+              <label>Serial No. <span class="required">*</span></label>
+              <input type="text" placeholder="Enter serial to lookup">
+            </div>
+            <div class="form-group">
+              <label>Title <span class="required">*</span></label>
+              <input type="text" placeholder="Book title">
+            </div>
+            <div class="form-group">
+              <label>Author <span class="required">*</span></label>
+              <input type="text" placeholder="Author name">
+            </div>
+            <div class="form-group">
+              <label>Category <span class="required">*</span></label>
+              <select>
+                <option value="">-- Select --</option>
+                <option>Fiction</option>
+                <option>Non-Fiction</option>
+                <option>Science</option>
+                <option>Technology</option>
+              </select>
+            </div>
+          </div>
+          <div class="alert alert-error" id="updateBookError"></div>
+          <div class="alert alert-success" id="updateBookSuccess"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="submitUpdateBook()">Update Entry</button>
+            <button class="btn btn-outline">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADD MEMBERSHIP -->
+      <div class="page" id="page-addMember">
+        <div class="card">
+          <div class="card-title">Add Membership</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Full Name <span class="required">*</span></label>
+              <input type="text" id="memName" placeholder="Member full name">
+            </div>
+            <div class="form-group">
+              <label>Email <span class="required">*</span></label>
+              <input type="text" id="memEmail" placeholder="email@example.com">
+            </div>
+            <div class="form-group">
+              <label>Phone <span class="required">*</span></label>
+              <input type="text" id="memPhone" placeholder="+91 XXXXX XXXXX">
+            </div>
+            <div class="form-group">
+              <label>Address <span class="required">*</span></label>
+              <input type="text" id="memAddr" placeholder="Full address">
+            </div>
+            <div class="form-group full">
+              <label>Membership Duration <span class="required">*</span></label>
+              <div class="hint" style="margin-bottom:10px;">Select one option. Default: 6 months.</div>
+              <div class="mem-options">
+                <div class="mem-option selected" onclick="selectMem(this,'6m')">
+                  <span class="mem-dur">6 Mo</span>6 Months
+                </div>
+                <div class="mem-option" onclick="selectMem(this,'1y')">
+                  <span class="mem-dur">1 Yr</span>1 Year
+                </div>
+                <div class="mem-option" onclick="selectMem(this,'2y')">
+                  <span class="mem-dur">2 Yr</span>2 Years
+                </div>
+              </div>
+              <input type="hidden" id="memDuration" value="6m">
+            </div>
+          </div>
+          <div class="alert alert-error" id="memError"></div>
+          <div class="alert alert-success" id="memSuccess"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="submitAddMember()">Add Member</button>
+            <button class="btn btn-outline">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPDATE MEMBERSHIP -->
+      <div class="page" id="page-updateMember">
+        <div class="card">
+          <div class="card-title">Update Membership</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Membership Number <span class="required">*</span></label>
+              <input type="text" id="memNum" placeholder="Enter membership number to lookup">
+              <div class="hint">Mandatory. Based on this, all other fields are populated.</div>
+            </div>
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="updMemName" value="" readonly placeholder="Auto-populated">
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="text" id="updMemEmail" value="" readonly placeholder="Auto-populated">
+            </div>
+            <div class="form-group">
+              <label>Current Membership</label>
+              <input type="text" id="updMemCur" value="" readonly placeholder="Auto-populated">
+            </div>
+            <div class="form-group">
+              <label>Extension</label>
+              <select>
+                <option value="6m" selected>+6 Months (default)</option>
+                <option value="1y">+1 Year</option>
+                <option value="2y">+2 Years</option>
+              </select>
+              <div class="hint">Default: 6 months extension</div>
+            </div>
+            <div class="form-group full">
+              <label>Action</label>
+              <div class="radio-group">
+                <label class="radio-label"><input type="radio" name="memAction" value="extend" checked> Extend Membership</label>
+                <label class="radio-label"><input type="radio" name="memAction" value="cancel"> Cancel Membership</label>
+              </div>
+            </div>
+          </div>
+          <div class="alert alert-error" id="updMemError"></div>
+          <div class="alert alert-success" id="updMemSuccess"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="submitUpdMember()">Update Membership</button>
+            <button class="btn btn-danger">Cancel Membership</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- USER MANAGEMENT -->
+      <div class="page" id="page-userMgmt">
+        <div class="card">
+          <div class="card-title">User Management</div>
+          <div class="tabs">
+            <div class="tab active" onclick="switchTab(this,'tabNew')">New User</div>
+            <div class="tab" onclick="switchTab(this,'tabExisting')">Existing User</div>
+          </div>
+          <div class="tab-panel active" id="tabNew">
+            <div class="form-grid">
+              <div class="form-group full">
+                <label>User Type</label>
+                <div class="radio-group">
+                  <label class="radio-label"><input type="radio" name="uType" value="new" checked> New</label>
+                  <label class="radio-label"><input type="radio" name="uType" value="existing"> Existing</label>
+                </div>
+                <div class="hint">Default: New</div>
+              </div>
+              <div class="form-group">
+                <label>Name <span class="required">*</span></label>
+                <input type="text" id="uName" placeholder="Full name (mandatory)">
+              </div>
+              <div class="form-group">
+                <label>Username <span class="required">*</span></label>
+                <input type="text" placeholder="Login username">
+              </div>
+              <div class="form-group">
+                <label>Password <span class="required">*</span></label>
+                <input type="password" placeholder="Set password">
+              </div>
+              <div class="form-group">
+                <label>Role <span class="required">*</span></label>
+                <select>
+                  <option>Admin</option>
+                  <option>User</option>
+                </select>
+              </div>
+            </div>
+            <div class="alert alert-error" id="userError"></div>
+            <div class="alert alert-success" id="userSuccess"></div>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="submitUser()">Create User</button>
+              <button class="btn btn-outline">Reset</button>
+            </div>
+          </div>
+          <div class="tab-panel" id="tabExisting">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Username</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Admin User</td>
+                  <td><code style="font-family:'DM Mono';font-size:0.8rem;color:var(--muted)">admin</code></td>
+                  <td><span class="badge badge-gold">Admin</span></td>
+                  <td><span class="badge badge-green">Active</span></td>
+                  <td><button class="btn btn-outline" style="padding:4px 10px;font-size:0.75rem;">Edit</button></td>
+                </tr>
+                <tr>
+                  <td>Regular User</td>
+                  <td><code style="font-family:'DM Mono';font-size:0.8rem;color:var(--muted)">user</code></td>
+                  <td><span class="badge" style="background:rgba(91,141,238,0.15);color:var(--blue)">User</span></td>
+                  <td><span class="badge badge-green">Active</span></td>
+                  <td><button class="btn btn-outline" style="padding:4px 10px;font-size:0.75rem;">Edit</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="page-reports">
+        <div class="card">
+          <div class="card-title">Reports</div>
+          <div class="tabs">
+            <div class="tab active" onclick="switchTab(this,'rTab1')">Book Availability</div>
+            <div class="tab" onclick="switchTab(this,'rTab2')">Issue / Return</div>
+            <div class="tab" onclick="switchTab(this,'rTab3')">Fine Records</div>
+          </div>
+          <div class="tab-panel active" id="rTab1">
+            <table>
+              <thead>
+                <tr><th>Title</th><th>Author</th><th>Serial No.</th><th>Type</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><div class="book-info"><strong>The Great Gatsby</strong><span>F. Scott Fitzgerald</span></div></td><td>F. Scott Fitzgerald</td><td>BK-001</td><td>Book</td><td><span class="badge badge-green">Available</span></td></tr>
+                <tr><td><div class="book-info"><strong>Dune</strong><span>Frank Herbert</span></div></td><td>Frank Herbert</td><td>BK-002</td><td>Book</td><td><span class="badge badge-red">Issued</span></td></tr>
+                <tr><td><div class="book-info"><strong>Inception</strong><span>Christopher Nolan</span></div></td><td>Christopher Nolan</td><td>MV-001</td><td>Movie</td><td><span class="badge badge-green">Available</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tab-panel" id="rTab2">
+            <table>
+              <thead>
+                <tr><th>Book</th><th>Member</th><th>Issue Date</th><th>Return Date</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Dune</td><td>John Doe</td><td>2026-04-15</td><td>2026-04-30</td><td><span class="badge badge-red">Pending</span></td></tr>
+                <tr><td>1984</td><td>Jane Smith</td><td>2026-04-01</td><td>2026-04-16</td><td><span class="badge badge-green">Returned</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tab-panel" id="rTab3">
+            <table>
+              <thead>
+                <tr><th>Member</th><th>Book</th><th>Fine (₹)</th><th>Paid</th><th>Date</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>John Doe</td><td>Dune</td><td>₹50.00</td><td><span class="badge badge-red">Unpaid</span></td><td>2026-04-30</td></tr>
+                <tr><td>Jane Smith</td><td>1984</td><td>₹0.00</td><td><span class="badge badge-green">N/A</span></td><td>2026-04-16</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+</div><!-- /app -->
+
+<script>
+// ======= STATE =======
+let currentRole = 'admin';
+let currentPage = 'dashboard';
+
+const sampleBooks = [
+  { title:'The Great Gatsby', author:'F. Scott Fitzgerald', type:'Book', serial:'BK-001', status:'Available' },
+  { title:'Dune', author:'Frank Herbert', type:'Book', serial:'BK-002', status:'Issued' },
+  { title:'Inception', author:'Christopher Nolan', type:'Movie', serial:'MV-001', status:'Available' },
+  { title:'Sapiens', author:'Yuval Noah Harari', type:'Book', serial:'BK-003', status:'Available' },
+];
+
+// ======= LOGIN =======
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const role = document.querySelector('input[name="loginRole"]:checked').value;
+  const err = document.getElementById('loginError');
+  if ((u==='admin'&&p==='admin') || (u==='user'&&p==='user') || (u&&p)) {
+    err.classList.remove('show');
+    currentRole = role;
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('appShell').style.display = 'flex';
+    applyRole(role);
+    setDates();
+  } else {
+    err.classList.add('show');
+  }
+}
+function doLogout() {
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+}
+
+// ======= ROLE =======
+function switchRole(role) {
+  currentRole = role;
+  document.getElementById('adminBtn').classList.toggle('active', role==='admin');
+  document.getElementById('userBtn').classList.toggle('active', role==='user');
+  applyRole(role);
+}
+function applyRole(role) {
+  const isAdmin = role==='admin';
+  document.getElementById('avatarEl').textContent = isAdmin ? 'A' : 'U';
+  document.getElementById('roleNameEl').textContent = isAdmin ? 'Admin' : 'User';
+  document.getElementById('roleBadgeEl').textContent = isAdmin ? 'Full Access' : 'Limited Access';
+  document.getElementById('maintenanceNav').style.opacity = isAdmin ? '1' : '0.4';
+  document.getElementById('maintenanceNav').style.pointerEvents = isAdmin ? 'auto' : 'none';
+  document.getElementById('adminBtn').classList.toggle('active', isAdmin);
+  document.getElementById('userBtn').classList.toggle('active', !isAdmin);
+  if (!isAdmin && ['addBook','updateBook','addMember','updateMember','userMgmt'].includes(currentPage)) {
+    navigate('dashboard');
+  }
+}
+
+// ======= NAVIGATION =======
+function navigate(page, el) {
+  const isAdmin = currentRole === 'admin';
+  const restricted = ['addBook','updateBook','addMember','updateMember','userMgmt'];
+  if (!isAdmin && restricted.includes(page)) {
+    showAccessDenied(page); return;
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-'+page);
+  if (pg) pg.classList.add('active');
+  if (el) el.classList.add('active');
+  currentPage = page;
+  const titles = {
+    dashboard:'Dashboard', chart:'Flow Chart', search:'Search Books',
+    issue:'Issue Book', return:'Return Book', fine:'Pay Fine',
+    addBook:'Add Book', updateBook:'Update Book', addMember:'Add Membership',
+    updateMember:'Update Membership', userMgmt:'User Management', reports:'Reports'
+  };
+  document.getElementById('pageTitle').textContent = titles[page]||page;
+  document.getElementById('breadcrumb').textContent = titles[page]||page;
+}
+function showAccessDenied(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const pg = document.getElementById('page-'+page);
+  if (pg) {
+    pg.classList.add('active');
+    pg.innerHTML = `<div class="access-denied"><div class="icon">🔒</div><h3>Access Restricted</h3><p>This section is only accessible to Admins.<br>Users have access to Reports and Transactions only.</p></div>`;
+  }
+}
+
+// ======= DATES =======
+function setDates() {
+  const today = new Date();
+  const fmt = d => d.toISOString().split('T')[0];
+  const plus15 = new Date(today); plus15.setDate(plus15.getDate()+15);
+  if (document.getElementById('issueDate')) document.getElementById('issueDate').value = fmt(today);
+  if (document.getElementById('issueReturn')) document.getElementById('issueReturn').value = fmt(plus15);
+  if (document.getElementById('returnDate')) document.getElementById('returnDate').value = fmt(today);
+  if (document.getElementById('returnIssueDate')) document.getElementById('returnIssueDate').value = fmt(today);
+  if (document.getElementById('fineIssueDate')) document.getElementById('fineIssueDate').value = fmt(today);
+  if (document.getElementById('fineReturnDate')) document.getElementById('fineReturnDate').value = fmt(plus15);
+  if (document.getElementById('issueDate')) {
+    document.getElementById('issueDate').min = fmt(today);
+  }
+}
+
+// ======= SEARCH =======
+function searchBooks() {
+  const card = document.getElementById('searchResultsCard');
+  card.style.display = 'block';
+  renderSearchResults(sampleBooks);
+}
+function filterBooks(q) {}
+function renderSearchResults(books) {
+  const tbody = document.getElementById('searchResultsBody');
+  tbody.innerHTML = books.map((b,i) => `
+    <tr class="search-result-row">
+      <td><div class="book-info"><strong>${b.title}</strong><span>${b.serial}</span></div></td>
+      <td>${b.author}</td>
+      <td>${b.type}</td>
+      <td><code style="font-family:'DM Mono';font-size:0.78rem;color:var(--muted)">${b.serial}</code></td>
+      <td><span class="badge ${b.status==='Available'?'badge-green':'badge-red'}">${b.status}</span></td>
+      <td class="radio-col"><input type="radio" name="bookSelect" value="${i}"></td>
+    </tr>
+  `).join('');
+}
+function issueSelected() {
+  const sel = document.querySelector('input[name="bookSelect"]:checked');
+  if (!sel) { alert('Please select a book using the radio button.'); return; }
+  navigate('issue');
+  const book = sampleBooks[sel.value];
+  if (document.getElementById('issueBook')) {
+    document.getElementById('issueBook').value = book.title;
+    document.getElementById('issueAuthor').value = book.author;
+  }
+}
+
+// ======= FORM SUBMISSIONS =======
+function showMsg(id, type, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = `alert alert-${type} show`;
+  el.textContent = msg;
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+function validate(fields) {
+  for (const {id, label} of fields) {
+    const el = document.getElementById(id);
+    if (!el || !el.value.trim()) return label;
+  }
+  return null;
+}
+
+function submitIssue() {
+  const err = validate([
+    {id:'issueBook', label:'Book Name'},
+    {id:'issueDate', label:'Issue Date'}
+  ]);
+  if (err) { showMsg('issueError','error',`⚠ ${err} is required. Please make a valid selection.`); return; }
+  const d = document.getElementById('issueDate').value;
+  const today = new Date().toISOString().split('T')[0];
+  if (d < today) { showMsg('issueError','error','⚠ Issue Date cannot be less than today.'); return; }
+  showMsg('issueSuccess','success','✓ Book issued successfully!');
+}
+function submitReturn() {
+  const err = validate([
+    {id:'returnBook', label:'Book Name'},
+    {id:'returnSerial', label:'Serial Number'}
+  ]);
+  if (err) { showMsg('returnError','error',`⚠ ${err} is required. Please make a valid selection.`); return; }
+  showMsg('returnSuccess','success','✓ Return recorded. Use Confirm & Pay Fine to proceed with fine payment.');
+}
+function submitFine() {
+  const hasFine = parseFloat(document.getElementById('fineAmt').value || 0) > 0;
+  if (hasFine && !document.getElementById('finePaidCb').checked) {
+    showMsg('fineError','error','⚠ Paid Fine must be checked before completing the return transaction.');
+    return;
+  }
+  showMsg('fineSuccess','success','✓ Fine payment completed successfully. Book returned.');
+}
+function submitAddBook() {
+  const err = validate([{id:'addTitle', label:'Title'},{id:'addAuthor', label:'Author'}]);
+  if (err) { showMsg('addBookError','error',`⚠ ${err} is required. Please enter all details.`); return; }
+  showMsg('addBookSuccess','success','✓ Book added successfully to the catalogue.');
+}
+function submitUpdateBook() {
+  showMsg('updateBookSuccess','success','✓ Book record updated successfully.');
+}
+function submitAddMember() {
+  const err = validate([{id:'memName', label:'Full Name'},{id:'memEmail', label:'Email'},{id:'memPhone', label:'Phone'}]);
+  if (err) { showMsg('memError','error',`⚠ ${err} is required.`); return; }
+  showMsg('memSuccess','success','✓ Membership added successfully.');
+}
+function submitUpdMember() {
+  const err = validate([{id:'memNum', label:'Membership Number'}]);
+  if (err) { showMsg('updMemError','error','⚠ Membership Number is mandatory.'); return; }
+  document.getElementById('updMemName').value = 'John Doe';
+  document.getElementById('updMemEmail').value = 'john@example.com';
+  document.getElementById('updMemCur').value = 'Active – expires 2026-10-28';
+  showMsg('updMemSuccess','success','✓ Membership updated successfully.');
+}
+function submitUser() {
+  const err = validate([{id:'uName', label:'Name'}]);
+  if (err) { showMsg('userError','error','⚠ Name is mandatory.'); return; }
+  showMsg('userSuccess','success','✓ User created successfully.');
+}
+function resetForm(type) {}
+
+// ======= MEMBERSHIP SELECT =======
+function selectMem(el, val) {
+  document.querySelectorAll('.mem-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('memDuration').value = val;
+}
+
+// ======= TABS =======
+function switchTab(el, panelId) {
+  const parent = el.closest('.card');
+  parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  parent.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+// ======= INIT =======
+setDates();
+</script>
+</body>
+</html>
